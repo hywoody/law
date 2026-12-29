@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>약사법규 국시 대비 21일 통합 퀴즈 (315문항)</title>
+  <!-- GitHub Pages (/law/) PWA 설정 -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Pretendard & Noto Sans KR Web Fonts -->
@@ -23,48 +33,63 @@
 </head>
 <body class="bg-[#f4f6f9] text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
+  <!-- 1. 초슬림 상단 고정 미니 바 (높이 44px 이하, 1줄) -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+    <div class="w-full max-w-2xl mx-auto px-3.5 h-11 flex items-center justify-between gap-2">
+      <!-- 왼쪽: 현재 상태 (예: Day 1 · 1/15) -->
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#2563eb] text-white font-extrabold text-[11px] shrink-0">
+          Rx
+        </span>
+        <span id="mini-status" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
+          Day 1 · 1/15
+        </span>
+      </div>
+
+      <!-- 오른쪽: 빠른 이동 버튼 2개 -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="mini-wrong-btn"
+          type="button"
+          class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[#dc2626] border border-red-200 text-xs font-bold transition cursor-pointer"
+        >
+          오답(0)
+        </button>
+        <button
+          id="mini-scroll-btn"
+          type="button"
+          class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
+        >
+          목록/진도 ↓
+        </button>
+      </div>
+    </div>
+    <!-- 4px 얇은 진행률 바 -->
+    <div class="w-full h-1 bg-slate-100 overflow-hidden">
+      <div id="q-progress-fill" class="h-full bg-[#2563eb] transition-all duration-300" style="width: 0%;"></div>
+    </div>
+  </header>
+
   <!-- 메인 컨테이너 -->
-  <div class="w-full max-w-3xl mx-auto px-3.5 sm:px-5 py-4 sm:py-6 flex-1 flex flex-col">
+  <div class="w-full max-w-2xl mx-auto px-3 sm:px-4 pt-3 pb-8 flex-1 flex flex-col gap-4">
 
-    <!-- 상단 대시보드 카드 -->
-    <header class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 mb-4">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#2563eb] text-white font-extrabold text-xs shrink-0 shadow-sm">
-              Rx
-            </span>
-            <h1 class="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">
-              약사법규 국시 대비 21일 통합 퀴즈
-            </h1>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1.5 leading-snug break-keep">
-            48p 전 범위 + 수정사항 최우선 반영 · 총 315문항 (매일 OX 7 · 양자택일 4 · 5지선다 2 · 모두 고르기 2)
-          </p>
-        </div>
+    <!-- 2. 퀴즈 풀이 카드 (화면 최상단 배치 · 모바일 제로-스크롤 최적화) -->
+    <main id="app-card" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col">
+      <!-- JS 동적 렌더링 -->
+    </main>
 
-        <!-- 우측 유틸리티 버튼 -->
-        <div class="flex items-center gap-2 shrink-0">
-          <button
-            id="backup-open-btn"
-            type="button"
-            class="px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-[#2563eb] text-xs font-bold transition cursor-pointer"
-          >
-            진도 백업/복원
-          </button>
-          <button
-            id="reset-open-btn"
-            type="button"
-            class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-bold transition cursor-pointer"
-          >
-            기록 초기화
-          </button>
-        </div>
+    <!-- 3. 하단 진도 대시보드 & 일차 선택 영역 -->
+    <section id="dashboard-section" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+          21일 진도 & 일차 선택
+        </h2>
+        <span class="text-xs font-bold text-slate-500">총 315문항</span>
       </div>
 
       <!-- 전체 진도율 바 -->
-      <div class="mt-4 pt-3.5 border-t border-slate-100">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-1.5">
+      <div class="mb-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
           <span class="font-bold text-slate-700">
             전체 진도: <strong id="overall-done-text" class="text-[#2563eb]">0 / 21일</strong>
             <span id="overall-pct-text" class="text-slate-400 font-semibold">(0%)</span>
@@ -73,13 +98,13 @@
             누적 오답: <strong id="overall-wrong-text" class="text-[#dc2626]">0문항</strong>
           </span>
         </div>
-        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
           <div id="overall-progress-bar" class="h-full bg-[#2563eb] rounded-full transition-all duration-300" style="width: 0%;"></div>
         </div>
       </div>
 
       <!-- 주차별 필터 & 특수 모드 버튼 -->
-      <div id="filter-bar" class="flex flex-wrap gap-1.5 mt-4">
+      <div id="filter-bar" class="flex flex-wrap gap-1.5">
         <!-- JS 동적 렌더링 -->
       </div>
 
@@ -87,19 +112,32 @@
       <div id="day-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-2 mt-3 pt-3 border-t border-slate-100">
         <!-- JS 동적 렌더링 -->
       </div>
-    </header>
 
-    <!-- 퀴즈 / 결과 메인 카드 -->
-    <main id="app-card" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 flex-1 flex flex-col">
-      <!-- JS 동적 렌더링 -->
-    </main>
+      <!-- 하단 유틸리티 버튼 -->
+      <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button
+          id="backup-open-btn"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-[#2563eb] text-xs font-bold transition cursor-pointer"
+        >
+          진도 백업/복원
+        </button>
+        <button
+          id="reset-open-btn"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-bold transition cursor-pointer"
+        >
+          기록 초기화
+        </button>
+      </div>
+    </section>
 
     <!-- 하단 단축키 안내 -->
-    <footer class="mt-4 text-center text-xs text-slate-400 select-none leading-relaxed">
-      단축키: OX(<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">1</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">2</kbd> 또는 <kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">O</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">X</kbd>) ·
-      A/B(<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">1</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">2</kbd> 또는 <kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">A</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">B</kbd>) ·
-      5지선다(<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">1</kbd>~<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">5</kbd>) ·
-      다음(<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">Enter</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono text-[11px]">Space</kbd>)
+    <footer class="text-center text-[11px] text-slate-400 select-none leading-relaxed">
+      단축키: OX(<kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">1</kbd>/<kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">2</kbd>, <kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">O</kbd>/<kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">X</kbd>) ·
+      A/B(<kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">1</kbd>/<kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">2</kbd>) ·
+      5지선다(<kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">1</kbd>~<kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">5</kbd>) ·
+      다음(<kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">Enter</kbd>/<kbd class="px-1 py-0.5 rounded bg-slate-200/70 text-slate-600 font-mono">Space</kbd>)
     </footer>
   </div>
 
@@ -559,6 +597,12 @@
     let multiSelected = new Set();
 
     // DOM 참조
+    const elMiniStatus = document.getElementById("mini-status");
+    const elMiniWrongBtn = document.getElementById("mini-wrong-btn");
+    const elMiniScrollBtn = document.getElementById("mini-scroll-btn");
+    const elQProgressFill = document.getElementById("q-progress-fill");
+    const elDashboardSection = document.getElementById("dashboard-section");
+
     const elOverallDoneText = document.getElementById("overall-done-text");
     const elOverallPctText = document.getElementById("overall-pct-text");
     const elOverallWrongText = document.getElementById("overall-wrong-text");
@@ -571,6 +615,26 @@
     const elBackupModal = document.getElementById("backup-modal");
     const elBackupTextarea = document.getElementById("backup-textarea");
     const elBackupStatus = document.getElementById("backup-status");
+
+    function updateMiniBar() {
+      elMiniWrongBtn.textContent = `오답(${wrongSet.size})`;
+      const total = currentList.length;
+      if (total === 0) {
+        elMiniStatus.textContent = mode === "wrong" ? "오답노트 · 비어 있음" : `Day ${curDay}`;
+        elQProgressFill.style.width = "0%";
+        return;
+      }
+      if (currentIdx >= total) {
+        const doneLabel = mode === "day" ? `Day ${curDay} 완료` : mode === "wrong" ? "오답노트 완료" : "★ 수정사항 완료";
+        elMiniStatus.textContent = `${doneLabel} (${score}/${total})`;
+        elQProgressFill.style.width = "100%";
+        return;
+      }
+      const prefix = mode === "day" ? `Day ${curDay}` : mode === "wrong" ? "오답노트" : "★ 수정사항";
+      elMiniStatus.textContent = `${prefix} · ${currentIdx + 1}/${total}`;
+      const completed = answered ? currentIdx + 1 : currentIdx;
+      elQProgressFill.style.width = `${Math.round((completed / total) * 100)}%`;
+    }
 
     function saveState() {
       try {
@@ -706,6 +770,7 @@
       multiSelected.clear();
       renderDashboard();
       renderQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function startWrong() {
@@ -717,6 +782,7 @@
       multiSelected.clear();
       renderDashboard();
       renderQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function startRevision() {
@@ -728,23 +794,26 @@
       multiSelected.clear();
       renderDashboard();
       renderQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function renderQuestion() {
+      updateMiniBar();
+
       // 빈 목록(오답노트 비어 있음)
       if (currentList.length === 0) {
         elAppCard.innerHTML = `
-          <div class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4">
-            <div class="w-14 h-14 rounded-2xl bg-green-50 text-[#16a34a] flex items-center justify-center mb-4">
-              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="flex flex-col items-center justify-center text-center py-8 px-4">
+            <div class="w-12 h-12 rounded-2xl bg-green-50 text-[#16a34a] flex items-center justify-center mb-3">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h2 class="text-lg font-extrabold text-slate-900">오답노트가 비어 있습니다!</h2>
-            <p class="text-sm text-slate-500 mt-1.5 mb-6 break-keep">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">오답노트가 비어 있습니다!</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-5 break-keep">
               문제를 풀다가 틀리면 이곳에 자동으로 누적됩니다.
             </p>
-            <button id="go-day1-btn" type="button" class="px-6 py-3 rounded-xl bg-[#2563eb] hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition cursor-pointer">
+            <button id="go-day1-btn" type="button" class="px-5 py-2.5 rounded-xl bg-[#2563eb] hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition cursor-pointer">
               Day ${curDay}로 돌아가기
             </button>
           </div>
@@ -760,76 +829,68 @@
       }
 
       const q = currentList[currentIdx];
-      const pct = Math.round((currentIdx / currentList.length) * 100);
 
       let optionsHtml = "";
       if (q.type === "ox") {
         optionsHtml = `
-          <div class="grid grid-cols-2 gap-3 sm:gap-4">
-            <button type="button" id="opt-O" class="opt-btn flex flex-col items-center justify-center py-6 sm:py-7 px-4 rounded-2xl border-2 border-slate-200 bg-slate-50/50 hover:bg-blue-50/70 hover:border-[#2563eb] active:scale-[0.98] transition cursor-pointer">
-              <span class="text-3xl sm:text-4xl font-black text-slate-800 leading-none">O</span>
-              <span class="text-xs font-semibold text-slate-500 mt-1.5">맞다</span>
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <button type="button" id="opt-O" class="opt-btn flex flex-col items-center justify-center py-4 sm:py-5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50/50 hover:bg-blue-50/70 hover:border-[#2563eb] active:scale-[0.98] transition cursor-pointer">
+              <span class="text-2xl sm:text-3xl font-black text-slate-800 leading-none">O</span>
+              <span class="text-[11px] font-semibold text-slate-500 mt-1">맞다</span>
             </button>
-            <button type="button" id="opt-X" class="opt-btn flex flex-col items-center justify-center py-6 sm:py-7 px-4 rounded-2xl border-2 border-slate-200 bg-slate-50/50 hover:bg-blue-50/70 hover:border-[#2563eb] active:scale-[0.98] transition cursor-pointer">
-              <span class="text-3xl sm:text-4xl font-black text-slate-800 leading-none">X</span>
-              <span class="text-xs font-semibold text-slate-500 mt-1.5">틀리다</span>
+            <button type="button" id="opt-X" class="opt-btn flex flex-col items-center justify-center py-4 sm:py-5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50/50 hover:bg-blue-50/70 hover:border-[#2563eb] active:scale-[0.98] transition cursor-pointer">
+              <span class="text-2xl sm:text-3xl font-black text-slate-800 leading-none">X</span>
+              <span class="text-[11px] font-semibold text-slate-500 mt-1">틀리다</span>
             </button>
           </div>
         `;
       } else if (q.type === "ab" || q.type === "mc") {
-        optionsHtml = `<div class="flex flex-col gap-2.5">` +
+        optionsHtml = `<div class="flex flex-col gap-2">` +
           q.opts.map((opt, i) => `
-            <button type="button" id="opt-${i}" data-idx="${i}" class="opt-btn w-full text-left px-4 py-3.5 sm:py-4 rounded-xl border-2 border-slate-200 bg-slate-50/50 hover:bg-blue-50/70 hover:border-[#2563eb] active:scale-[0.99] text-sm sm:text-base font-semibold text-slate-800 transition cursor-pointer break-keep">
+            <button type="button" id="opt-${i}" data-idx="${i}" class="opt-btn w-full text-left px-3.5 py-2.5 sm:py-3 rounded-xl border-2 border-slate-200 bg-slate-50/50 hover:bg-blue-50/70 hover:border-[#2563eb] active:scale-[0.99] text-sm font-semibold text-slate-800 transition cursor-pointer break-keep">
               ${opt}
             </button>
           `).join("") +
           `</div>`;
       } else if (q.type === "multi") {
-        optionsHtml = `<div class="flex flex-col gap-2.5">` +
+        optionsHtml = `<div class="flex flex-col gap-2">` +
           q.opts.map((opt, i) => `
-            <button type="button" id="opt-${i}" data-multi="${i}" class="opt-btn w-full text-left px-4 py-3.5 rounded-xl border-2 border-slate-200 bg-slate-50/50 hover:bg-blue-50/60 hover:border-blue-400 flex items-center gap-3 text-sm sm:text-base font-semibold text-slate-800 transition cursor-pointer break-keep">
-              <span id="chk-${i}" class="w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-xs font-black shrink-0 transition"></span>
+            <button type="button" id="opt-${i}" data-multi="${i}" class="opt-btn w-full text-left px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50/50 hover:bg-blue-50/60 hover:border-blue-400 flex items-center gap-2.5 text-sm font-semibold text-slate-800 transition cursor-pointer break-keep">
+              <span id="chk-${i}" class="w-4.5 h-4.5 w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-xs font-black shrink-0 transition"></span>
               <span>${opt}</span>
             </button>
           `).join("") +
           `</div>
-          <button type="button" id="multi-submit-btn" class="w-full mt-4 py-3.5 rounded-xl bg-[#2563eb] hover:bg-blue-700 active:scale-[0.99] text-white text-sm sm:text-base font-bold shadow-xs transition cursor-pointer">
+          <button type="button" id="multi-submit-btn" class="w-full mt-3 py-3 rounded-xl bg-[#2563eb] hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-bold shadow-xs transition cursor-pointer">
             정답 확인
           </button>`;
       }
 
       const revBadge = q.rev
-        ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-50 text-[#d97706] border border-amber-300">★ 수정사항 반영</span>`
+        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-50 text-[#d97706] border border-amber-300">★ 수정사항 반영</span>`
         : "";
       const modeDayTag = mode !== "day"
-        ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-white">Day ${q.day}</span>`
+        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-white">Day ${q.day}</span>`
         : "";
 
       elAppCard.innerHTML = `
-        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
-          <div id="q-progress-fill" class="h-full bg-[#2563eb] rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5 mb-3.5">
+        <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
           ${modeDayTag}
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-[#2563eb]">
-            ${currentIdx + 1} / ${currentList.length}
-          </span>
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">
             ${typeLabel(q.type)}
           </span>
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
             ${q.law}
           </span>
           ${revBadge}
         </div>
 
-        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-relaxed mb-5 break-keep">
+        <h2 class="text-[15px] sm:text-base font-extrabold text-slate-900 leading-snug mb-3.5 break-keep">
           ${q.q}
         </h2>
 
         <div id="options-area">${optionsHtml}</div>
-        <div id="exp-area" class="mt-4"></div>
+        <div id="exp-area" class="mt-3"></div>
       `;
 
       if (q.type === "ox") {
@@ -862,10 +923,7 @@
       }
       saveState();
       renderDashboard();
-
-      const pct = Math.round(((currentIdx + 1) / currentList.length) * 100);
-      const bar = document.getElementById("q-progress-fill");
-      if (bar) bar.style.width = `${pct}%`;
+      updateMiniBar();
 
       elAppCard.querySelectorAll(".opt-btn").forEach((btn) => {
         btn.disabled = true;
@@ -878,16 +936,16 @@
 
       const expArea = document.getElementById("exp-area");
       const boxCls = isCorrect ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200";
-      const titleText = isCorrect ? "정답입니다!" : "오답입니다! 핵심 해설을 확인하세요.";
+      const titleText = isCorrect ? "정답입니다!" : "오답입니다! 핵심 해설 확인";
       const titleCls = isCorrect ? "text-[#16a34a]" : "text-[#dc2626]";
       const nextLabel = currentIdx + 1 < currentList.length ? "다음 문제 →" : "결과 보기";
 
       expArea.innerHTML = `
-        <div class="rounded-2xl border p-4 sm:p-5 ${boxCls}">
-          <div class="text-sm font-extrabold ${titleCls} mb-1.5">${titleText}</div>
-          <p class="text-sm text-slate-700 leading-relaxed break-keep">${q.exp}</p>
+        <div class="rounded-xl border p-3 sm:p-3.5 ${boxCls}">
+          <div class="text-xs font-extrabold ${titleCls} mb-1">${titleText}</div>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed break-keep">${q.exp}</p>
         </div>
-        <button id="next-q-btn" type="button" class="w-full mt-3.5 py-3.5 rounded-xl bg-[#2563eb] hover:bg-blue-700 active:scale-[0.99] text-white text-sm sm:text-base font-bold shadow-xs transition cursor-pointer">
+        <button id="next-q-btn" type="button" class="w-full mt-2.5 py-3 rounded-xl bg-[#2563eb] hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-bold shadow-xs transition cursor-pointer">
           ${nextLabel}
         </button>
       `;
@@ -1000,6 +1058,7 @@
         saveState();
         renderDashboard();
       }
+      updateMiniBar();
 
       const total = currentList.length;
       const pct = Math.round((score / total) * 100);
@@ -1061,8 +1120,13 @@
     }
 
     // =========================================================================
-    // 7. 기록 초기화 및 진도 백업/복원 모달
+    // 7. 상단 미니 바, 기록 초기화 및 진도 백업/복원 모달
     // =========================================================================
+    elMiniWrongBtn.addEventListener("click", startWrong);
+    elMiniScrollBtn.addEventListener("click", () => {
+      elDashboardSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
     document.getElementById("reset-open-btn").addEventListener("click", () => {
       elResetModal.classList.remove("hidden");
     });
